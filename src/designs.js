@@ -1,0 +1,43 @@
+// The products in the box. Each is a made-up brand with its own look.
+// To put YOUR OWN artwork on a product: drop a PNG in /public/art/ and add
+//   tile: 'art/your-pattern.png'   → repeats it all over the pack (seamless patterns)
+//   wrap: 'art/your-label.png'     → wraps one image around the whole pack (labels, full artwork)
+export const PRODUCTS = [
+  { name: 'Peacock Pâtisserie', kind: 'Macaron gift box', product: 'lidbox', dims: { w: 1.0, h: 0.5, d: 1.0 }, style: 'archframe',
+    palette: { pack: '#12423a', accent: '#5cc4a8' }, third: '#ff5c8a', fonts: { display: 'Fraunces', body: 'Inter' }, pattern: { type: 'fan' },
+    tagline: 'Rose & pistachio macarons', detail: 'Box of twelve',
+    why: 'Art-deco peacock fans in teal with tiny pink eyes, and a jharokha arch window for the name. It feels like a palace sweet shop.' },
+  { name: 'Jungle Chai', kind: 'Tea tube', product: 'papertube', style: 'folk',
+    palette: { pack: '#1f5a3a', accent: '#e8317a' }, third: '#f2802e', hero: 'bird', fonts: { display: 'Shrikhand', body: 'Space Grotesk' }, pattern: { type: 'scales', scale: 1.2 },
+    tagline: 'Wild masala chai', detail: '100 g loose leaf',
+    why: 'Stacked jungle arches with orange suns and pink birds. Deep green and hot pink clash on purpose, like a block-printed tapestry.' },
+  { name: 'Tamatar & Tulsi', kind: 'Candle box', product: 'box', dims: { w: 0.85, h: 0.95, d: 0.85 }, style: 'label',
+    palette: { pack: '#f6d2d6', accent: '#c23b3b' }, fonts: { display: 'Young Serif', body: 'Inter' }, pattern: { type: 'checker' },
+    tagline: 'Tomato leaf & basil candle', detail: '200 g soy wax',
+    why: 'A red-and-pink picnic checkerboard with a cream oval label: summer-kitchen cosy, the kind of box you leave on the shelf.' },
+  { name: 'Honey Hive', kind: 'Honey tube', product: 'papertube', style: 'label',
+    palette: { pack: '#f3ede2', accent: '#3d4f3a' }, fonts: { display: 'Cormorant Garamond', body: 'Inter' }, pattern: { type: 'candy' },
+    tagline: 'Raw forest honey', detail: '250 g',
+    why: 'Olive candy stripes on cream with an oval badge, like an old-world apothecary. Calm, premium and quietly fun.' },
+  { name: 'Haathi Candles', kind: 'Candle box', product: 'box', dims: { w: 0.8, h: 1.05, d: 0.8 }, style: 'archframe',
+    palette: { pack: '#f4c7d0', accent: '#7b1e2b' }, fonts: { display: 'Rozha One', body: 'Inter' }, pattern: { type: 'candy' },
+    tagline: 'Sandalwood & rose', detail: 'Hand-poured',
+    why: 'Maroon stripes and a dotted Mughal arch on blush pink: festive, warm and Indian without feeling heavy.' },
+  { name: 'Phuljhadi', kind: 'Diwali matchbox', product: 'drawer', dims: { w: 1.0, h: 0.3, d: 0.68 }, style: 'matchbox',
+    palette: { pack: '#ff4f8b', accent: '#123a7a' }, fonts: { display: 'Bebas Neue', body: 'Space Grotesk' }, pattern: { type: 'none' },
+    tagline: 'Festive safety matches', detail: 'Shubh Deepavali',
+    why: 'A vintage matchbox label in hot pink and navy ink, with tiny text running round the frame. Tap “Open the box” to slide it.' },
+  { name: 'Aam Papad Co.', kind: 'Snack jar', product: 'jar', style: 'folk',
+    palette: { pack: '#f6b73c', accent: '#2f8f5b' }, fonts: { display: 'Shrikhand', body: 'Space Grotesk' }, pattern: { type: 'folk' }, motifs: 'food',
+    tagline: 'Sun-dried mango bites', detail: 'Net wt. 250 g',
+    why: 'Mango yellow and leaf green, covered in fruit, chillies and stars: a summer-holiday snack from childhood.' },
+  { name: 'Moon Soda', kind: 'Soda can', product: 'can', style: 'label',
+    palette: { pack: '#f7b2bd', accent: '#5b2a86' }, third: '#ffd23f', fonts: { display: 'Young Serif', body: 'Space Grotesk' }, pattern: { type: 'fan' },
+    tagline: 'Rose & cardamom soda', detail: 'Served cold',
+    why: 'Plum deco fans on candy pink with sunny yellow tips. A retro soda-fountain feel for a very Indian flavour.' },
+  { name: 'Stompers', kind: 'Shoe box', product: 'lidbox', dims: { w: 1.45, h: 0.5, d: 0.9 }, style: 'folk',
+    palette: { pack: '#5fb4e6', accent: '#ef4e23' }, fonts: { display: 'Shrikhand', body: 'Space Grotesk' }, pattern: { type: 'folk' }, motifs: 'folk',
+    tagline: 'Boots for loud days', detail: 'Size 7',
+    why: 'Sky blue and orange fight for attention, and the folk motifs turn a plain shoe box into something to collect.' },
+];
+export const LID = { name: 'samya.', kind: 'Pack shop', product: 'lidbox', style: 'folk', palette: { pack: '#f06a9b', accent: '#1f8a4c' }, fonts: { display: 'Shrikhand', body: 'Space Grotesk' }, pattern: { type: 'folk' }, motifs: 'cute', tagline: 'Samya’s Pack Shop', detail: 'Pick something' };
