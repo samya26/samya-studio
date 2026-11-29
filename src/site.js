@@ -3,6 +3,7 @@ import '@fontsource/fraunces/latin-600.css';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
+import '@fontsource/caveat/latin-600.css';
 import './site.css';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -22,7 +23,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#ece7e0'); scene.fog = new THREE.Fog('#ece7e0', 24, 46);
+scene.background = new THREE.Color('#ece7e0'); scene.fog = new THREE.Fog('#ece7e0', 38, 75);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.75;
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
@@ -30,7 +31,7 @@ scene.add(new THREE.HemisphereLight('#ffffff', '#cbbfb2', 0.7));
 const sun = new THREE.DirectionalLight('#fff6ec', 2.0);
 sun.position.set(-6, 14, 8); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 10; sun.shadow.blurSamples = 16; sun.shadow.bias = -0.0005;
-Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 });
+Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 44 });
 scene.add(sun);
 const table = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: '#e6e0d8', roughness: 1 }));
 table.rotation.x = -Math.PI / 2; table.receiveShadow = true; scene.add(table);
@@ -58,7 +59,7 @@ const outerMat = new THREE.MeshStandardMaterial({ map: texOf(outer, 2), bumpMap:
 const innerMat = new THREE.MeshStandardMaterial({ map: texOf(inner, 2), bumpMap: texOf(inner, 2), bumpScale: 0.5, roughness: 0.95 });
 
 // ---------- the box: open kraft walls, a bed of paper shred inside ----------
-const BW = 8.6, BD = 5.4, BH = 1.15, T = 0.09;
+const BW = 10.6, BD = 6.9, BH = 1.2, T = 0.09;
 const box = new THREE.Group(); scene.add(box);
 {
   const floor = new THREE.Mesh(new RoundedBoxGeometry(BW, T, BD, 2, 0.03), innerMat); floor.position.y = T / 2; floor.receiveShadow = true; box.add(floor);
@@ -91,16 +92,79 @@ function makeLid() {
   const lid = new THREE.Mesh(new RoundedBoxGeometry(W, 0.12, L, 2, 0.03), [outerMat, outerMat, top, outerMat, outerMat, outerMat]);
   lid.rotation.x = tilt; lid.position.set(0, (L / 2) * Math.sin(tilt) + 0.06, -BD / 2 - 0.15 - (L / 2) * Math.cos(tilt));
   lid.castShadow = lid.receiveShadow = true; scene.add(lid);
+  const lt = decal(tape(420), 0.55, 0.95, 0.35); lt.position.set(0.1, -L / 2 + 0.95 / 2, 0.062); lt.rotation.set(-Math.PI / 2, 0, Math.PI); // torn tape left on the lid edge
+  lt.position.set(0.1, 0.062, L / 2 - 0.95 / 2); lid.add(lt);
+}
+
+// ---------- details that make it a real, shipped box ----------
+function decal(c, w, h, rough = 0.85) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: texOf(c), transparent: true, roughness: rough, polygonOffset: true, polygonOffsetFactor: -2 }));
+  m.receiveShadow = true; return m;
+}
+function shippingLabel() {
+  const c = document.createElement('canvas'); c.width = 640; c.height = 400; const g = c.getContext('2d');
+  g.fillStyle = '#fbf7ef'; g.fillRect(0, 0, 640, 400);
+  g.fillStyle = '#231915'; g.fillRect(0, 0, 640, 64);
+  g.fillStyle = '#fbf7ef'; g.font = '600 36px Fraunces, Georgia, serif'; g.fillText('samya.', 22, 45);
+  g.font = '600 18px Inter, sans-serif'; g.textAlign = 'right'; g.fillText('PRIORITY · DESIGN MAIL', 618, 40); g.textAlign = 'left';
+  g.fillStyle = '#231915'; g.font = '600 15px Inter, sans-serif';
+  g.fillText('FROM', 22, 100); g.fillText('TO', 22, 178); g.fillText('CONTENTS', 340, 100);
+  g.font = '500 21px Inter, sans-serif'; g.fillText('Samya Chadha', 22, 128); g.fillText('Design Studio, India', 22, 152);
+  g.font = '600 40px Caveat, cursive'; g.fillText('You! :)', 22, 218);
+  g.font = '500 20px Inter, sans-serif'; g.fillText('9 packaging designs', 340, 128); g.fillText('3 bags · 4 cups', 340, 152); g.fillText('2 shoe boxes', 340, 176);
+  g.fillRect(22, 246, 596, 2);
+  for (let x = 22, i = 0; x < 470; i++) { const w = [2, 4, 2, 6, 3][(i * 7) % 5]; g.fillRect(x, 268, w, 90); x += w + [3, 2, 5, 3][(i * 3) % 4]; }
+  g.font = '500 16px Inter, sans-serif'; g.fillText('SMY-2026-0009', 22, 382);
+  g.strokeStyle = '#c0392b'; g.lineWidth = 4; g.strokeRect(492, 270, 126, 86); g.fillStyle = '#c0392b'; g.font = '700 24px Inter, sans-serif'; g.textAlign = 'center';
+  g.fillText('FRAGILE', 555, 306); g.font = '600 14px Inter, sans-serif'; g.fillText('HANDLE WITH', 555, 328); g.fillText('CARE', 555, 346);
+  return c;
+}
+function stamp() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+  g.globalAlpha = 0.78; g.strokeStyle = g.fillStyle = '#2b1d14'; g.lineWidth = 8;
+  for (const x of [80, 200]) { g.beginPath(); g.moveTo(x, 210); g.lineTo(x, 70); g.stroke(); g.beginPath(); g.moveTo(x - 36, 100); g.lineTo(x, 46); g.lineTo(x + 36, 100); g.fill(); }
+  g.font = '700 40px Inter, sans-serif'; g.fillText('THIS', 280, 112); g.fillText('SIDE UP', 280, 162);
+  g.globalCompositeOperation = 'destination-out'; // worn ink
+  for (let i = 0; i < 900; i++) { g.globalAlpha = Math.random() * 0.6; g.fillRect(Math.random() * 512, Math.random() * 256, 3, 3); }
+  return c;
+}
+function tape(len = 512) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = len; const g = c.getContext('2d');
+  g.fillStyle = 'rgba(196,150,96,0.88)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(128, 0);
+  for (let y = 0; y <= 40; y += 4) g.lineTo(128 - (y % 8 ? 0 : 4), y);
+  g.lineTo(128, len);
+  for (let x = 128; x >= 0; x -= 8) g.lineTo(x, len - (x % 16 ? 10 : 0) - Math.random() * 8); // torn edge
+  g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(255,240,215,0.25)'; g.lineWidth = 2; for (let y = 6; y < len; y += 11) { g.beginPath(); g.moveTo(4, y); g.lineTo(124, y + 2); g.stroke(); }
+  return c;
+}
+function noteCard() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 360; const g = c.getContext('2d');
+  g.fillStyle = '#fffaf0'; g.fillRect(0, 0, 512, 360);
+  g.strokeStyle = '#e8dcc8'; g.lineWidth = 2; for (let y = 120; y < 340; y += 46) { g.beginPath(); g.moveTo(30, y); g.lineTo(482, y); g.stroke(); }
+  g.fillStyle = '#2b1d14'; g.font = '600 64px Caveat, cursive'; g.fillText('Thanks for', 40, 100); g.fillText('opening!', 40, 160);
+  g.font = '600 48px Caveat, cursive'; g.fillStyle = '#b3261e'; g.fillText('pick one up  ♥', 40, 240); g.fillStyle = '#2b1d14'; g.fillText('— Samya', 250, 318);
+  return c;
+}
+function decorate() {
+  const zf = BD / 2 + 0.006;
+  const label = decal(shippingLabel(), 1.6, 1.0); label.position.set(-BW / 2 + 1.55, BH * 0.5, zf); label.rotation.z = 0.025; box.add(label);
+  const st = decal(stamp(), 1.5, 0.75, 1); st.position.set(BW / 2 - 1.4, BH * 0.52, zf); st.rotation.z = -0.05; box.add(st);
+  const tp = decal(tape(420), 0.55, 0.95, 0.35); tp.position.set(0.1, BH - 0.95 / 2 + 0.002, zf + 0.002); box.add(tp);
+  const side = decal(stamp(), 1.3, 0.65, 1); side.position.set(BW / 2 + 0.006, BH * 0.5, 0.4); side.rotation.y = Math.PI / 2; box.add(side);
+  // a handwritten thank-you note tucked into the shred, back-left corner
+  const note = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.05, 0.012), [innerMat, innerMat, innerMat, innerMat, new THREE.MeshStandardMaterial({ map: texOf(noteCard()), roughness: 0.9 }), new THREE.MeshStandardMaterial({ color: '#f4ecdf', roughness: 0.9 })]);
+  note.position.set(-BW / 2 + 1.0, BED + 0.42, -BD / 2 + 0.55); note.rotation.set(-0.42, 0.35, 0.06); note.castShadow = note.receiveShadow = true; box.add(note);
 }
 
 // ---------- products: one shared scale so real sizes stay true; packed close ----------
 const K = 1.42;
-const ROWS = { back: -1.8, middle: -0.35, front: 1.25 };
+const ROWS = { back: -2.35, middle: -0.55, front: 1.85 };
 const items = [], pickables = [];
 function layout() {
   for (const row of Object.keys(ROWS)) {
     const list = items.filter((it) => it.d.row === row); if (!list.length) continue;
-    const gap = row === 'front' ? 0.2 : row === 'back' ? 0.68 : 0.12, total = list.reduce((a, it) => a + it.w, 0) + gap * (list.length - 1);
+    const gap = row === 'front' ? 0.75 : row === 'back' ? 1.35 : 0.5, total = list.reduce((a, it) => a + it.w, 0) + gap * (list.length - 1);
     let x = -total / 2;
     list.forEach((it, i) => {
       it.home = new THREE.Vector3(x + it.w / 2, BED + (row === 'middle' ? 0.12 : row === 'front' ? -0.02 : 0), ROWS[row] + ((i * 37) % 5 - 2) * 0.04);
@@ -121,7 +185,7 @@ async function loadAll(onStep) {
       const tilt = new THREE.Group(); tilt.add(spin);
       const holder = new THREE.Group(); holder.add(tilt); scene.add(holder);
       const s = b.getSize(new THREE.Vector3()).multiplyScalar(K);
-      const it = { d, holder, tilt, spin, w: s.x, h: s.y, t: 0, to: 0, hover: 0, extra: 0 };
+      const it = { d, holder, tilt, spin, w: s.x, h: s.y, dp: s.z, t: 0, to: 0, hover: 0, extra: 0 };
       g.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; for (const m of [].concat(o.material)) m.side = THREE.DoubleSide; o.userData.item = it; pickables.push(o); } });
       return it;
     } catch (e) { console.warn('Could not load', d.model, e); return null; }
@@ -129,6 +193,7 @@ async function loadAll(onStep) {
   }));
   for (const it of loaded) if (it) { it.i = items.length; items.push(it); }
   layout();
+  window.__pick = (i) => show(items[i]);
 }
 
 // ---------- pick one up ----------
@@ -140,6 +205,10 @@ function show(it) {
   card.querySelector('.c-kind').textContent = it.d.kind;
   card.querySelector('h3').textContent = it.d.name;
   card.querySelector('.c-note').textContent = it.d.note;
+  card.querySelector('.c-pal').innerHTML = (it.d.palette || []).map(([hex, n]) => `<li><i style="background:${hex}"></i><span>${n}<small>${hex}</small></span></li>`).join('');
+  card.querySelector('.c-type').textContent = it.d.type || '';
+  card.querySelector('.c-details').innerHTML = (it.d.details || []).map((t) => `<li>${t}</li>`).join('');
+  card.querySelector('.c-body').scrollTop = 0;
   card.querySelector('.c-count').textContent = `${it.i + 1} / ${items.length}`;
   card.hidden = false; requestAnimationFrame(() => card.classList.add('in'));
   document.body.classList.add('focused');
@@ -177,14 +246,27 @@ canvas.addEventListener('pointerup', () => {
 canvas.addEventListener('pointerleave', () => { hovered = null; });
 
 // ---------- camera ----------
-const STAGE = new THREE.Vector3(0, 3.0, 7.2);
+const STAGE = new THREE.Vector3(0, 3.2, 8.4);
+// The picked product floats at STAGE. The camera sits STAGE_D in front of it and is shifted so
+// the product lands in the free space beside (desktop) or above (phone) the info card.
 function views() {
-  const mob = mobile(), wide = innerWidth > 1100;
-  const sx = wide ? -1.25 : -0.8; // shift the box right of the headline
-  const boxV = mob ? { pos: new THREE.Vector3(0, 15, 17), look: new THREE.Vector3(0, 1.6, -1.4) } : { pos: new THREE.Vector3(sx + 0.6, 9.2, 15.2), look: new THREE.Vector3(sx, 1.15, -0.6) };
-  const st = mob ? { pos: new THREE.Vector3(0, STAGE.y + 1.2, STAGE.z + 7.6), look: new THREE.Vector3(0, STAGE.y + 1.3, STAGE.z) } : { pos: new THREE.Vector3(wide ? 1.3 : 0.9, STAGE.y + 0.7, STAGE.z + 4.9), look: new THREE.Vector3(wide ? 1.35 : 0.95, STAGE.y + 0.15, STAGE.z) };
-  return { boxV, st };
+  const mob = mobile(), wide = innerWidth > 1100, asp = innerWidth / innerHeight;
+  const sx = wide ? -1.3 : -0.8; // shift the box right of the headline
+  const boxV = mob ? { pos: new THREE.Vector3(0, 23, 25.5), look: new THREE.Vector3(0, 1.2, -1.2) } : { pos: new THREE.Vector3(sx + 0.6, 10.6, 17.4), look: new THREE.Vector3(sx, 1.0, -0.6) };
+  const D = mob ? 8 : 6.4, fov = (mob ? 42 : 30) * Math.PI / 180;
+  const visH = 2 * D * Math.tan(fov / 2), visW = visH * asp;
+  // where the product's centre should appear, as a fraction of the screen (0 = centre)
+  const fx = mob ? 0 : -(Math.min(360, innerWidth * 0.3) + 40) / 2 / innerWidth; // centre of the space left of the card
+  const fy = mob ? 0.27 : 0.02;                                                    // phone: upper part, above the sheet
+  const look = new THREE.Vector3(STAGE.x - fx * visW, STAGE.y - fy * visH, STAGE.z);
+  const st = { pos: new THREE.Vector3(look.x, look.y + 0.25, STAGE.z + D), look };
+  // how big it may get: a share of the free area (spin needs room for the diagonal)
+  const freeW = mob ? visW * 0.6 : visW * (1 - 2 * Math.abs(fx)) * 0.68, freeH = visH * (mob ? 0.28 : 0.54);
+  return { boxV, st, freeW, freeH };
 }
+// a soft paper veil between the box and a picked product, so the product stands out
+const veil = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.MeshBasicMaterial({ color: '#efe9e1', transparent: true, opacity: 0, depthWrite: false, fog: false }));
+veil.position.set(0, 3, STAGE.z - 2.6); veil.renderOrder = 1; scene.add(veil);
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = mobile() ? 42 : 30; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize);
 const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -195,9 +277,10 @@ function frame(now) {
   if (!state.ready) { state.cam.copy(target.pos); state.look.copy(target.look); state.ready = true; }
   state.cam.lerp(target.pos, e); state.look.lerp(target.look, e);
   camera.position.copy(state.cam); camera.lookAt(state.look);
+  veil.material.opacity += ((state.focus ? 0.72 : 0) - veil.material.opacity) * e; veil.visible = veil.material.opacity > 0.01;
   for (const it of items) {
     it.t += Math.sign(it.to - it.t) * Math.min(Math.abs(it.to - it.t), dt / 0.85);
-    const k = ease(it.t), big = Math.min(2.6 / it.h, 3.4 / it.w, 1.7);
+    const k = ease(it.t), big = Math.min(V.freeH / it.h, V.freeW / Math.hypot(it.w, it.dp), 1.8);
     const stage = STAGE.clone().setY(STAGE.y - it.h * big * 0.5);
     const p = it.home.clone().lerp(stage, k); p.y += Math.sin(Math.PI * k) * 1.4;
     const hov = hovered === it && !state.focus ? 1 : 0; it.hover += (hov - it.hover) * Math.min(1, dt * 8);
@@ -236,7 +319,7 @@ function confetti() {
   resize(); requestAnimationFrame(frame);
   try {
     await Promise.race([document.fonts.load('600 92px Fraunces'), new Promise((r) => setTimeout(r, 2500))]);
-    makeLid();
+    makeLid(); decorate();
     await loadAll((p) => { $('#load i').style.width = `${Math.round(15 + p * 85)}%`; });
   } catch (e) { console.error(e); }
   $('#load').classList.add('done'); setTimeout(() => $('#load').remove(), 600);
