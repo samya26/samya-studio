@@ -1,162 +1,164 @@
+import '@fontsource/fraunces/latin-400.css';
+import '@fontsource/fraunces/latin-600.css';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
-import '@fontsource/inter/latin-700.css';
-import '@fontsource/fraunces/latin-400.css';
-import '@fontsource/fraunces/latin-700.css';
-import '@fontsource/space-grotesk/latin-500.css';
-import '@fontsource/space-grotesk/latin-700.css';
-import '@fontsource/bebas-neue/latin-400.css';
-import '@fontsource/young-serif/latin-400.css';
-import '@fontsource/shrikhand/latin-400.css';
-import '@fontsource/abril-fatface/latin-400.css';
-import '@fontsource/rozha-one/latin-400.css';
-import '@fontsource/cormorant-garamond/latin-500.css';
-import '@fontsource/cormorant-garamond/latin-700.css';
-import '@fontsource/unbounded/latin-400.css';
-import '@fontsource/unbounded/latin-700.css';
-import '@fontsource/syne/latin-500.css';
-import '@fontsource/syne/latin-700.css';
-import '@fontsource/dm-serif-display/latin-400.css';
-import '@fontsource/mukta/latin-400.css';
 import './site.css';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { BUILDERS, DEFAULTS } from './products.js';
-import { loadFonts, mix, luminance, paper, ink } from './art.js';
-import { designLogos, renderLogo, packColors } from './logo.js';
-import { loadGenFonts } from './genmark.js';
-import { MOTIF_SETS } from './motifs.js';
-import { WORLDS, HERO } from './designs.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { PRODUCTS } from './designs.js';
 
 const $ = (s) => document.querySelector(s);
 const mobile = () => innerWidth < 760;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const GAP = 18; // distance between little shops
 
-// ---------- brands ----------
-const PREFS = { folk: { modern: -0.3, serious: -0.7, bold: 0.8 }, matchbox: { modern: -0.6, bold: 0.7 }, minimal: { modern: 0.6, serious: 0.4, precise: 0.6 }, poster: { modern: 0.4, bold: 0.7 }, label: { modern: -0.4, bold: 0.3 }, monogram: { serious: 0.5, precise: 0.5 }, editorial: { modern: 0.3, serious: 0.6, bold: 0.5 }, heritage: { modern: -0.7, bold: 0.4 } };
-function makeBrand(d) {
-  const b = {
-    name: d.name, tagline: d.tagline, detail: d.detail, pack: d.palette.pack, accent: d.palette.accent, ink: null, style: d.style, centre: 'none',
-    fonts: { ...d.fonts }, pattern: { ...d.pattern, image: null }, border: { type: d.border || 'none', size: 0.06, inset: 0.045, color: 'accent', corners: false, image: null },
-    motifs: MOTIF_SETS[d.motifs] || MOTIF_SETS.folk, logoScale: 1, logoY: 0, logoPlate: false, artwork: null, textScale: 1, layers: [], els: {}, logoSource: 'spec',
-  };
-  const dark = luminance(b.pack) < luminance(b.accent) ? b.pack : b.accent;
-  const opts = designLogos({ name: d.name, brief: `${d.kind} ${d.tagline}`, type: 'surprise', prefs: PREFS[d.style] || {}, colors: [dark, b.accent], seed: [...d.name].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0 });
-  b.logoSpec = opts.find((o) => o.mark?.source === 'gen') || opts[0];
-  const spec = (bg) => ({ ...b.logoSpec, name: d.name, colors: { primary: bg === paper(b) ? ink(b) : (luminance(b.pack) < 0.35 ? b.pack : b.accent), secondary: b.accent } });
-  b.logoOn = (bg) => { const sp = spec(bg); return renderLogo(sp, packColors(sp, bg, b.accent, luminance(bg) < 0.4 ? '#fbf7ef' : '#1c1a17')).canvas; };
-  const sp = spec(paper(b)); b.logo = renderLogo(sp, packColors(sp, paper(b), b.accent, ink(b))).canvas; b.logoHasName = true;
-  return b;
-}
-
-// ---------- scene ----------
+// ---------- renderer & light: soft daylight, like a product photo on a table ----------
 const canvas = $('#scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, mobile() ? 1.4 : 1.75));
-renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio, mobile() ? 1.5 : 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
 const scene = new THREE.Scene();
+scene.background = new THREE.Color('#ece7e0'); scene.fog = new THREE.Fog('#ece7e0', 24, 46);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.55;
-const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
-scene.add(new THREE.HemisphereLight('#ffffff', '#c9a99a', 1.1));
-const sun = new THREE.DirectionalLight('#fff3e6', 2.2); sun.position.set(4, 9, 6); sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -4, near: 1, far: 30 }); sun.shadow.bias = -0.0004;
-scene.add(sun, sun.target);
-const groundMat = new THREE.MeshStandardMaterial({ color: '#efd8cc', roughness: 1 });
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 80), groundMat); ground.rotation.x = -Math.PI / 2; ground.position.x = 40; ground.receiveShadow = true; scene.add(ground);
+scene.environmentIntensity = 0.75;
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+scene.add(new THREE.HemisphereLight('#ffffff', '#cbbfb2', 0.7));
+const sun = new THREE.DirectionalLight('#fff6ec', 2.0);
+sun.position.set(-6, 14, 8); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 10; sun.shadow.blurSamples = 16; sun.shadow.bias = -0.0005;
+Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 });
+scene.add(sun);
+const table = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: '#e6e0d8', roughness: 1 }));
+table.rotation.x = -Math.PI / 2; table.receiveShadow = true; scene.add(table);
 
-const pickables = [], items = [], floaters = [];
-function archShape(w, h) { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(-w / 2, h - w / 2); s.absarc(0, h - w / 2, w / 2, Math.PI, 0, true); s.lineTo(w / 2, 0); s.lineTo(-w / 2, 0); return s; }
-
-function worldX(i) { return i * GAP; }
-// the stage of each little shop: an arch backdrop, scalloped plinths and floating confetti
-function buildSet(w, i) {
-  const X = worldX(i), set = new THREE.Group(); set.position.x = X;
-  const arch = new THREE.Mesh(new THREE.ShapeGeometry(archShape(10.5, 7.6), 32), new THREE.MeshStandardMaterial({ color: w.arch, roughness: 1 }));
-  arch.position.set(0, 0, -3.4); arch.receiveShadow = true; set.add(arch);
-  const rim = new THREE.Mesh(new THREE.ShapeGeometry(archShape(11.3, 8.0), 32), new THREE.MeshStandardMaterial({ color: mix(w.arch, '#ffffff', 0.45), roughness: 1 }));
-  rim.position.set(0, 0, -3.45); set.add(rim);
-  // confetti: little stars, dots and pills drifting in front of the arch
-  const shapes = [new THREE.SphereGeometry(0.07, 12, 10), new THREE.CapsuleGeometry(0.035, 0.12, 4, 8), new THREE.TorusGeometry(0.07, 0.025, 8, 16), new THREE.OctahedronGeometry(0.08)];
-  for (let k = 0; k < (mobile() ? 14 : 26); k++) {
-    const m = new THREE.Mesh(shapes[k % shapes.length], new THREE.MeshStandardMaterial({ color: w.confetti[k % w.confetti.length], roughness: 0.5 }));
-    const p = { x: (Math.random() - 0.5) * 10, y: 0.6 + Math.random() * 5.2, z: -2.6 + Math.random() * 3.6 };
-    m.position.set(p.x, p.y, p.z); m.rotation.set(Math.random() * 3, Math.random() * 3, 0); set.add(m);
-    floaters.push({ m, base: p.y, ph: Math.random() * 6.28, sp: 0.4 + Math.random() * 0.6 });
+// ---------- kraft cardboard, drawn procedurally (fibres, specks, slight blotches) ----------
+function kraft(base = '#b98b5c', size = 1024) {
+  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, size, size);
+  for (let i = 0; i < 70; i++) {
+    const x = Math.random() * size, y = Math.random() * size, r = 40 + Math.random() * 160, gr = g.createRadialGradient(x, y, 0, x, y, r);
+    const d = Math.random() < 0.5 ? '0,0,0' : '255,240,220'; gr.addColorStop(0, `rgba(${d},0.05)`); gr.addColorStop(1, `rgba(${d},0)`);
+    g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
-  scene.add(set);
-  return set;
+  for (let i = 0; i < 9000; i++) {
+    const x = Math.random() * size, y = Math.random() * size, a = Math.random() * Math.PI, l = 2 + Math.random() * 9;
+    g.strokeStyle = Math.random() < 0.5 ? 'rgba(60,35,15,0.10)' : 'rgba(255,235,205,0.10)'; g.lineWidth = 0.6 + Math.random() * 0.8;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+  }
+  for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(40,22,8,${0.1 + Math.random() * 0.25})`; g.fillRect(Math.random() * size, Math.random() * size, 1.2, 1.2); }
+  return c;
+}
+function texOf(c, rep = 1) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8; return t; }
+const outer = kraft('#b4875a'), inner = kraft('#c9a37a');
+const outerMat = new THREE.MeshStandardMaterial({ map: texOf(outer, 2), bumpMap: texOf(outer, 2), bumpScale: 0.6, roughness: 0.92 });
+const innerMat = new THREE.MeshStandardMaterial({ map: texOf(inner, 2), bumpMap: texOf(inner, 2), bumpScale: 0.5, roughness: 0.95 });
+
+// ---------- the box: open kraft walls, a bed of paper shred inside ----------
+const BW = 8.6, BD = 5.4, BH = 1.15, T = 0.09;
+const box = new THREE.Group(); scene.add(box);
+{
+  const floor = new THREE.Mesh(new RoundedBoxGeometry(BW, T, BD, 2, 0.03), innerMat); floor.position.y = T / 2; floor.receiveShadow = true; box.add(floor);
+  for (const [w, d, x, z] of [[BW, T, 0, BD / 2 - T / 2], [BW, T, 0, -BD / 2 + T / 2], [T, BD, BW / 2 - T / 2, 0], [T, BD, -BW / 2 + T / 2, 0]]) {
+    const wall = new THREE.Mesh(new RoundedBoxGeometry(w, BH, d, 2, 0.025), outerMat);
+    wall.position.set(x, BH / 2, z); wall.castShadow = wall.receiveShadow = true; box.add(wall);
+  }
+  const geo = new THREE.BoxGeometry(0.26, 0.008, 0.06), n = mobile() ? 1800 : 3400;
+  const shred = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.9 }), n);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
+  const tones = ['#c79a68', '#b9895a', '#d6b285', '#a87a4c', '#cfa577'];
+  for (let i = 0; i < n; i++) {
+    const x = (Math.random() - 0.5) * (BW - 0.35), z = (Math.random() - 0.5) * (BD - 0.35), y = T + Math.random() * 0.34;
+    e.set((Math.random() - 0.5) * 2.2, Math.random() * Math.PI, (Math.random() - 0.5) * 2.2); q.setFromEuler(e);
+    m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(0.7 + Math.random() * 0.8, 1, 1)); shred.setMatrixAt(i, m);
+    shred.setColorAt(i, col.set(tones[i % tones.length]));
+  }
+  shred.castShadow = shred.receiveShadow = true; box.add(shred);
+}
+const BED = T + 0.3; // products sit on the shred
+// the lid leans on the back wall, with a small ink stamp (built once the font has loaded)
+function makeLid() {
+  const c = kraft('#b4875a', 1024), g = c.getContext('2d');
+  g.save(); g.translate(512, 512); g.rotate(-0.04); g.globalAlpha = 0.8; g.fillStyle = '#2b1d14'; g.strokeStyle = '#2b1d14';
+  g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 170, 0, Math.PI * 2); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 150, 0, Math.PI * 2); g.stroke();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 92px Fraunces, Georgia, serif'; g.fillText('samya.', 0, -8);
+  g.font = '500 24px Inter, sans-serif'; g.fillText('P A C K A G I N G', 0, 70); g.restore();
+  const top = new THREE.MeshStandardMaterial({ map: texOf(c), bumpMap: texOf(outer), bumpScale: 0.6, roughness: 0.9 });
+  const L = BD + 0.25, W = BW + 0.25, tilt = 1.2;
+  const lid = new THREE.Mesh(new RoundedBoxGeometry(W, 0.12, L, 2, 0.03), [outerMat, outerMat, top, outerMat, outerMat, outerMat]);
+  lid.rotation.x = tilt; lid.position.set(0, (L / 2) * Math.sin(tilt) + 0.06, -BD / 2 - 0.15 - (L / 2) * Math.cos(tilt));
+  lid.castShadow = lid.receiveShadow = true; scene.add(lid);
 }
 
-function placePack(set, w, d, slot, n, wi, featured) {
-  const b = makeBrand(d);
-  const built = BUILDERS[d.product](b, { ...DEFAULTS[d.product], ...(d.dims || {}), finish: d.product.includes('can') ? 'metallic' : 'gloss', fold: 1 }, renderer);
-  const g = built.group;
-  const box = new THREE.Box3().setFromObject(g), size = box.getSize(new THREE.Vector3());
-  const flat = size.y < size.x * 0.6;
-  const k = Math.min((flat ? 1.1 : 1.95) / size.y, (n === 1 ? 2.6 : n <= 3 ? 2.3 : 1.75) / Math.max(size.x, size.z));
-  g.scale.setScalar(k);
-  const spread = n === 1 ? 0 : [0, 0, 2.6, 4.4, 4.8, 5.1][n] ?? 5.4, x = n === 1 ? 0 : -spread / 2 + (spread * slot) / (n - 1);
-  const ph = flat ? 0.75 + (slot % 2) * 0.3 : 0.22 + ((slot * 37) % 3) * 0.16, pr = Math.max(0.5, Math.max(size.x, size.z) * k * 0.62);
-  const plinth = new THREE.Group();
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(pr, pr * 1.04, ph, 48), new THREE.MeshStandardMaterial({ color: w.plinth, roughness: 0.8 }));
-  top.position.y = ph / 2; top.castShadow = top.receiveShadow = true; plinth.add(top);
-  const lip = new THREE.Mesh(new THREE.TorusGeometry(pr, 0.045, 10, 40), new THREE.MeshStandardMaterial({ color: mix(w.arch, '#ffffff', 0.15), roughness: 0.7 }));
-  lip.rotation.x = Math.PI / 2; lip.position.y = ph; plinth.add(lip);
-  plinth.position.set(x, 0, n > 3 ? (slot % 2 ? -0.75 : 0.55) : (slot % 2 ? -0.35 : 0.25)); set.add(plinth);
-  const holder = new THREE.Group(); holder.position.set(x, ph - box.min.y * k, plinth.position.z); holder.add(g); set.add(holder);
-  g.rotation.y += n === 1 ? -0.5 : (x > 0 ? -0.35 : 0.35);
-  const it = { d, w, wi, built, holder, g, baseY: holder.position.y, baseRot: g.rotation.y, hover: 0, spin: 0, open: 1, openTo: 1, height: size.y * k, width: Math.max(size.x, size.z) * k, featured };
-  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.userData.item = it; pickables.push(o); } });
-  items.push(it);
-  return it;
+// ---------- products: one shared scale so real sizes stay true; packed close ----------
+const K = 1.42;
+const ROWS = { back: -1.8, middle: -0.35, front: 1.25 };
+const items = [], pickables = [];
+function layout() {
+  for (const row of Object.keys(ROWS)) {
+    const list = items.filter((it) => it.d.row === row); if (!list.length) continue;
+    const gap = row === 'front' ? 0.2 : row === 'back' ? 0.68 : 0.12, total = list.reduce((a, it) => a + it.w, 0) + gap * (list.length - 1);
+    let x = -total / 2;
+    list.forEach((it, i) => {
+      it.home = new THREE.Vector3(x + it.w / 2, BED + (row === 'middle' ? 0.12 : row === 'front' ? -0.02 : 0), ROWS[row] + ((i * 37) % 5 - 2) * 0.04);
+      it.baseRot = row === 'front' ? (i ? -0.08 : 0.08) : ((i * 53) % 7 - 3) * 0.06;
+      it.baseTilt = row === 'front' ? -1.32 : 0;
+      x += it.w + gap;
+    });
+  }
+}
+async function loadAll(onStep) {
+  const loader = new GLTFLoader(); let n = 0;
+  const loaded = await Promise.all(PRODUCTS.map(async (d) => {
+    try {
+      const g = (await loader.loadAsync(d.model)).scene;
+      const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3());
+      g.position.set(-c.x, -b.min.y, -c.z);
+      const spin = new THREE.Group(); spin.add(g); spin.scale.setScalar(K);
+      const tilt = new THREE.Group(); tilt.add(spin);
+      const holder = new THREE.Group(); holder.add(tilt); scene.add(holder);
+      const s = b.getSize(new THREE.Vector3()).multiplyScalar(K);
+      const it = { d, holder, tilt, spin, w: s.x, h: s.y, t: 0, to: 0, hover: 0, extra: 0 };
+      g.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; for (const m of [].concat(o.material)) m.side = THREE.DoubleSide; o.userData.item = it; pickables.push(o); } });
+      return it;
+    } catch (e) { console.warn('Could not load', d.model, e); return null; }
+    finally { onStep(++n / PRODUCTS.length); }
+  }));
+  for (const it of loaded) if (it) { it.i = items.length; items.push(it); }
+  layout();
 }
 
-// ---------- page ----------
-const worldsHtml = WORLDS.slice(1, -1).map((w, i) => `
-  <section class="shop" id="${w.id}" data-world="${i + 1}">
-    <div class="pin"><div class="panel">
-      <h2>${w.title}</h2>
-      <p>${w.blurb}</p>
-      <ul class="names">${w.items.map((d, j) => `<li><button type="button" data-pick="${w.id}:${j}"><span class="dot" style="--c:${d.palette.pack};--d:${d.palette.accent}"></span>${d.name}<small>${d.kind}</small></button></li>`).join('')}</ul>
-      <p class="hint">Tap a pack to see why it looks the way it does.</p>
-    </div></div>
-  </section>`).join('');
-$('#shops').innerHTML = worldsHtml;
-
+// ---------- pick one up ----------
+const state = { focus: null, cam: new THREE.Vector3(), look: new THREE.Vector3(), ready: false };
 const card = $('#card');
-function openCard(it) {
-  state.focus = it; it.spin = 0;
-  const d = it.d;
-  card.querySelector('.c-kind').textContent = d.kind;
-  card.querySelector('h3').textContent = d.name;
-  card.querySelector('.c-why').textContent = d.why;
-  card.querySelector('.c-sw').innerHTML = [...new Set([d.palette.pack, d.palette.accent])].map((c) => `<span style="--c:${c}"><i></i>${c.toUpperCase()}</span>`).join('');
-  card.querySelector('.c-type').innerHTML = `<span style="font-family:'${d.fonts.display}'">${d.fonts.display}</span> <em>with</em> <span>${d.fonts.body}</span>`;
-  card.querySelector('.c-tag').textContent = `“${d.tagline}”`;
-  const ob = card.querySelector('.c-open'); ob.hidden = !it.built.fold; ob.textContent = 'Open the box';
+function show(it) {
+  if (state.focus && state.focus !== it) state.focus.to = 0;
+  state.focus = it; it.to = 1; it.extra = 0;
+  card.querySelector('.c-kind').textContent = it.d.kind;
+  card.querySelector('h3').textContent = it.d.name;
+  card.querySelector('.c-note').textContent = it.d.note;
+  card.querySelector('.c-count').textContent = `${it.i + 1} / ${items.length}`;
   card.hidden = false; requestAnimationFrame(() => card.classList.add('in'));
   document.body.classList.add('focused');
 }
-function closeCard() {
-  if (state.focus) { state.focus.openTo = 1; }
+function putBack() {
+  if (state.focus) state.focus.to = 0;
   state.focus = null; card.classList.remove('in'); document.body.classList.remove('focused');
   setTimeout(() => { if (!state.focus) card.hidden = true; }, 300);
 }
-card.querySelector('.c-close').onclick = closeCard;
-card.querySelector('.c-open').onclick = (e) => { const it = state.focus; if (!it) return; it.openTo = it.openTo > 0.5 ? 0 : 1; e.target.textContent = it.openTo ? 'Open the box' : 'Close the box'; };
-addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCard(); });
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-pick]'); if (!b) return;
-  const [wid, j] = b.dataset.pick.split(':'), it = items.find((x) => x.w.id === wid && x.w.items[+j] === x.d && !x.featured);
-  if (it) openCard(it);
+const step = (k) => { if (state.focus) show(items[(state.focus.i + k + items.length) % items.length]); };
+card.querySelector('.c-close').onclick = putBack;
+card.querySelector('.c-prev').onclick = () => step(-1);
+card.querySelector('.c-next').onclick = () => step(1);
+addEventListener('keydown', (e) => {
+  if ($('#about').open) return;
+  if (e.key === 'Escape') putBack();
+  if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1);
 });
-document.addEventListener('click', (e) => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) return; e.preventDefault(); closeCard(); t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); });
 
-// ---------- picking & dragging ----------
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 let hovered = null, drag = null;
 function pick(e) {
@@ -164,99 +166,78 @@ function pick(e) {
   ray.setFromCamera(ptr, camera); return ray.intersectObjects(pickables, false)[0]?.object.userData.item || null;
 }
 canvas.addEventListener('pointermove', (e) => {
-  if (drag) { const it = state.focus; if (it) it.spin += (e.clientX - drag.x) * 0.012; drag.x = e.clientX; return; }
-  hovered = pick(e); canvas.style.cursor = hovered ? 'pointer' : state.focus ? 'grab' : 'default';
+  if (drag) { const dx = e.clientX - drag.x; drag.x = e.clientX; drag.moved += Math.abs(dx); if (state.focus) state.focus.extra += dx * 0.012; return; }
+  hovered = pick(e); canvas.style.cursor = hovered && hovered !== state.focus ? 'pointer' : state.focus ? 'grab' : 'default';
 });
-canvas.addEventListener('pointerdown', (e) => {
-  const it = pick(e);
-  if (state.focus && (!it || it === state.focus)) { drag = { x: e.clientX, moved: 0 }; canvas.setPointerCapture(e.pointerId); return; }
-  if (it) openCard(it); else if (state.focus) closeCard();
+canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, moved: 0, it: pick(e) }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointerup', () => {
+  const d = drag; drag = null; if (!d || d.moved > 6) return;
+  if (d.it && d.it !== state.focus) show(d.it); else if (!d.it && state.focus) putBack();
 });
-canvas.addEventListener('pointerup', () => { drag = null; });
 canvas.addEventListener('pointerleave', () => { hovered = null; });
 
-// ---------- scroll → camera ----------
-const state = { focus: null, t: 0, cam: new THREE.Vector3(), look: new THREE.Vector3(), ready: false };
-let sections = [];
-function measure() { sections = [...document.querySelectorAll('[data-world]')].map((el) => ({ top: el.offsetTop, h: el.offsetHeight, i: +el.dataset.world })); }
-function scrollWorld() {
-  const y = scrollY + innerHeight * 0.0;
-  for (let k = sections.length - 1; k >= 0; k--) {
-    const s = sections[k];
-    if (y >= s.top) { const f = Math.min(1, (y - s.top) / s.h), sm = (x) => x * x * (3 - 2 * x), m = k === sections.length - 1 ? 0 : sm(Math.max(0, (f - 0.5) / 0.5)); return s.i + m * ((sections[k + 1]?.i ?? s.i) - s.i); }
-  }
-  return 0;
+// ---------- camera ----------
+const STAGE = new THREE.Vector3(0, 3.0, 7.2);
+function views() {
+  const mob = mobile(), wide = innerWidth > 1100;
+  const sx = wide ? -1.25 : -0.8; // shift the box right of the headline
+  const boxV = mob ? { pos: new THREE.Vector3(0, 15, 17), look: new THREE.Vector3(0, 1.6, -1.4) } : { pos: new THREE.Vector3(sx + 0.6, 9.2, 15.2), look: new THREE.Vector3(sx, 1.15, -0.6) };
+  const st = mob ? { pos: new THREE.Vector3(0, STAGE.y + 1.2, STAGE.z + 7.6), look: new THREE.Vector3(0, STAGE.y + 1.3, STAGE.z) } : { pos: new THREE.Vector3(wide ? 1.3 : 0.9, STAGE.y + 0.7, STAGE.z + 4.9), look: new THREE.Vector3(wide ? 1.35 : 0.95, STAGE.y + 0.15, STAGE.z) };
+  return { boxV, st };
 }
-function shot(wf) {
-  const mob = mobile(), X = wf * GAP;
-  const side = mob ? 0 : -(innerWidth > 1200 ? 2.4 : 2.0); // leave room for the text on the left
-  const last = wf > WORLDS.length - 1.5;
-  return {
-    pos: new THREE.Vector3(X + side * 0.7, mob ? 8.5 : 4.4, mob ? (last ? 14 : 22) : (last ? 10.5 : 13.5)),
-    look: new THREE.Vector3(X + side, mob ? (last ? 3.6 : 4.6) : 1.5, 0),
-  };
-}
-
-function resize() {
-  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = mobile() ? 42 : 32; camera.updateProjectionMatrix(); measure();
-}
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = mobile() ? 42 : 30; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize);
-
-const bgA = new THREE.Color(), bgB = new THREE.Color();
-function worldColors(wf) {
-  const i = Math.max(0, Math.min(WORLDS.length - 1, Math.floor(wf))), j = Math.min(WORLDS.length - 1, i + 1), f = wf - i;
-  bgA.set(WORLDS[i].bg).lerp(bgB.set(WORLDS[j].bg), f);
-  return bgA;
-}
-
+const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; const tt = now / 1000;
-  const wf = scrollWorld();
-  let target;
-  if (state.focus) {
-    const it = state.focus, p = it.holder.getWorldPosition(new THREE.Vector3()), h = it.height, mob = mobile();
-    const dist = Math.max(3.6, Math.max(h * 2.0, it.width * 1.7) + 1.8) * (mob ? 1.45 : 1);
-    target = { pos: new THREE.Vector3(p.x + (mob ? 0 : dist * 0.3), p.y + h * 0.6 + dist * 0.35, p.z + dist), look: new THREE.Vector3(p.x + (mob ? 0 : dist * 0.3), p.y + h * 0.45 - (mob ? dist * 0.22 : 0), p.z) };
-  } else target = shot(wf);
-  const e = 1 - Math.exp(-dt * (state.focus ? 4 : 5.5));
+  const V = views(), target = state.focus ? V.st : V.boxV, e = 1 - Math.exp(-dt * 3.2);
   if (!state.ready) { state.cam.copy(target.pos); state.look.copy(target.look); state.ready = true; }
   state.cam.lerp(target.pos, e); state.look.lerp(target.look, e);
   camera.position.copy(state.cam); camera.lookAt(state.look);
-  const camWorld = (state.look.x + (mobile() ? 0 : (innerWidth > 1200 ? 2.4 : 2.0))) / GAP;
-  const bg = worldColors(Math.max(0, camWorld)); scene.background = bg; scene.fog = null;
-  groundMat.color.copy(bg).lerp(new THREE.Color('#000000'), 0.05);
-  sun.position.set(state.look.x + 4, 9, 6); sun.target.position.set(state.look.x, 0, 0);
   for (const it of items) {
-    const hov = (hovered === it && !state.focus) || state.focus === it ? 1 : 0;
-    it.hover += (hov - it.hover) * Math.min(1, dt * 8);
-    const idle = reduce ? 0 : Math.sin(tt * 0.6 + it.baseY * 3) * 0.12;
-    it.holder.position.y = it.baseY + it.hover * 0.12 + (reduce ? 0 : Math.sin(tt * 1.1 + it.baseRot * 5) * 0.015);
-    const rotT = it.baseRot + idle + it.spin + (state.focus === it && !drag && !reduce ? tt * 0.0 : 0);
-    it.g.rotation.y += (rotT - it.g.rotation.y) * Math.min(1, dt * 6);
-    if (it.built.fold) { it.open += (it.openTo - it.open) * Math.min(1, dt * 3.5); it.built.fold(it.open); }
+    it.t += Math.sign(it.to - it.t) * Math.min(Math.abs(it.to - it.t), dt / 0.85);
+    const k = ease(it.t), big = Math.min(2.6 / it.h, 3.4 / it.w, 1.7);
+    const stage = STAGE.clone().setY(STAGE.y - it.h * big * 0.5);
+    const p = it.home.clone().lerp(stage, k); p.y += Math.sin(Math.PI * k) * 1.4;
+    const hov = hovered === it && !state.focus ? 1 : 0; it.hover += (hov - it.hover) * Math.min(1, dt * 8);
+    it.holder.position.copy(p); it.holder.position.y += it.hover * 0.22 + (it.t > 0.99 && !reduce ? Math.sin(tt * 1.3) * 0.04 : 0);
+    it.holder.scale.setScalar(1 + (big - 1) * k);
+    it.tilt.rotation.x = it.baseTilt * (1 - k);
+    if (state.focus === it && !drag && !reduce) it.extra += dt * 0.4;
+    it.spin.rotation.y = it.baseRot * (1 - k) + it.extra * k;
   }
-  if (!reduce) for (const f of floaters) { f.m.position.y = f.base + Math.sin(tt * f.sp + f.ph) * 0.18; f.m.rotation.y += dt * f.sp * 0.6; }
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 
-// ---------- boot: first shop fast, the rest while you read ----------
-async function boot() {
-  const bar = $('#load i'), say = $('#load span');
-  await loadFonts(...new Set(WORLDS.flatMap((w) => w.items.flatMap((d) => [d.fonts.display, d.fonts.body]))));
-  await loadGenFonts();
-  resize();
-  const sets = WORLDS.map((w, i) => buildSet(w, i));
-  // the first screen: a little crowd of favourites
-  HERO.forEach(([wid, j], k) => { const w = WORLDS.find((x) => x.id === wid); placePack(sets[0], WORLDS[0], w.items[j], k, HERO.length, 0, true); });
-  bar.style.width = '35%';
-  requestAnimationFrame(frame);
-  $('#load').classList.add('done'); setTimeout(() => $('#load').remove(), 700);
-  const jobs = [];
-  WORLDS.forEach((w, i) => { if (i) w.items.forEach((d, j) => jobs.push(() => placePack(sets[i], w, d, j, w.items.length, i, false))); });
-  const next = () => { const j = jobs.shift(); if (!j) return; j(); setTimeout(next, 30); };
-  next();
-  say.textContent = 'Unpacking…';
+// ---------- about me + CV confetti ----------
+$('#about-btn').onclick = () => $('#about').showModal();
+$('#about .x').onclick = () => $('#about').close();
+$('#about').addEventListener('click', (e) => { if (e.target === $('#about')) $('#about').close(); });
+$('#cv').addEventListener('click', () => { confetti(); const t = $('#cv-thanks'); t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => { t.hidden = true; }, 3500); });
+function confetti() {
+  if (reduce) return;
+  const c = document.createElement('canvas'); c.className = 'confetti'; document.body.appendChild(c);
+  const dpr = devicePixelRatio || 1; c.width = innerWidth * dpr; c.height = innerHeight * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr);
+  const cols = ['#e4572e', '#f2b705', '#2f8f5b', '#5fb4e6', '#f06a9b', '#2a1a17'];
+  const b = $('#cv').getBoundingClientRect(), ox = b.left + b.width / 2, oy = b.top + b.height / 2;
+  const ps = Array.from({ length: 160 }, () => { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, v = 6 + Math.random() * 9; return { x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6, w: 5 + Math.random() * 6, h: 3 + Math.random() * 5, c: cols[Math.floor(Math.random() * cols.length)], s: (Math.random() - 0.5) * 0.4 }; });
+  let f = 0;
+  (function tick() {
+    g.clearRect(0, 0, innerWidth, innerHeight);
+    for (const p of ps) { p.vy += 0.28; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.s; g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore(); }
+    if (++f < 150) requestAnimationFrame(tick); else c.remove();
+  })();
 }
-boot().catch((e) => { console.error(e); $('#load span').textContent = 'Something went wrong loading the 3D. Try refreshing.'; });
+
+// ---------- boot ----------
+(async () => {
+  resize(); requestAnimationFrame(frame);
+  try {
+    await Promise.race([document.fonts.load('600 92px Fraunces'), new Promise((r) => setTimeout(r, 2500))]);
+    makeLid();
+    await loadAll((p) => { $('#load i').style.width = `${Math.round(15 + p * 85)}%`; });
+  } catch (e) { console.error(e); }
+  $('#load').classList.add('done'); setTimeout(() => $('#load').remove(), 600);
+})();

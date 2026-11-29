@@ -3,57 +3,45 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Samya's Pack Shop</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22%23e4572e%22 d=%22M12 2c1.6 3 1.6 5 0 8 3-1.6 5-1.6 8 0-3 1.6-5 1.6-8 0 1.6 3 1.6 5 0 8-1.6-3-1.6-5 0-8-3 1.6-5 1.6-8 0 3-1.6 5-1.6 8 0-1.6-3-1.6-5 0-8z%22/%3E%3C/svg%3E" />
-<meta name="description" content="Packaging and brand designs by Samya Chadha: little 3D shops full of boxes, cups, tins and matchboxes." />
+<title>Samya Chadha · Packaging</title>
+<meta name="description" content="Packaging designs by Samya Chadha. Pick one out of the box." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%23b4875a%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-family=%22Georgia%22 font-size=%2218%22 text-anchor=%22middle%22 fill=%22%232b1d14%22%3Es%3C/text%3E%3C/svg%3E" />
 </head>
 <body>
-<canvas id="scene" aria-label="3D scene of packaging designs"></canvas>
-<div id="load"><b>samya<em>.</em></b><span>Setting up the shops…</span><div class="bar"><i></i></div></div>
+<canvas id="scene" aria-label="An open cardboard box of packaging designs. Tap one to pick it up."></canvas>
+<div id="load"><b>samya.</b><div class="bar"><i></i></div></div>
 
-<header class="nav">
-  <a class="brand" href="#hero"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1.6 3 1.6 5 0 8 3-1.6 5-1.6 8 0-3 1.6-5 1.6-8 0 1.6 3 1.6 5 0 8-1.6-3-1.6-5 0-8-3 1.6-5 1.6-8 0 3-1.6 5-1.6 8 0-1.6-3-1.6-5 0-8z"/></svg>samya<em>.</em></a>
-  <nav><a href="#cafe">Café</a><a href="#sneakers">Sneakers</a><a href="#retro">Retro</a><a href="#modern">Modern</a><a href="#hello" class="pill">Say hi</a></nav>
+<header class="top">
+  <div class="intro">
+    <p class="brand">samya.</p>
+    <h1>Packaging, boxed.</h1>
+    <p class="sub">Pick one up.</p>
+  </div>
+  <button type="button" id="about-btn" class="btn">About me</button>
 </header>
 
-<main>
-  <section class="hero" id="hero" data-world="0">
-    <div class="pin"><div class="panel big">
-      <p class="hi">Hi, I'm Samya</p>
-      <h1>I design packaging you'll want to keep.</h1>
-      <p>Brands, logos and boxes that feel good to hold. Scroll through my four little shops, and tap any pack to see why it looks the way it does.</p>
-      <div class="cta"><a class="btn" href="#cafe">Take the tour</a><a class="btn ghost" href="#hello">Say hi</a></div>
-    </div></div>
-  </section>
-
-  <div id="shops"></div>
-
-  <section class="hello" id="hello" data-world="5">
-    <div class="pin"><div class="panel">
-      <h2>Let's make something cute together.</h2>
-      <p>I'm a computer science student at SRMIST who designs and builds. I'm looking for product, design and creative-tech internships.</p>
-      <p class="mail">samyachadha26@gmail.com</p>
-      <div class="links">
-        <a href="mailto:samyachadha26@gmail.com" class="btn">Email me</a>
-        <a href="https://www.linkedin.com/in/samyachadha26" class="btn ghost">LinkedIn</a>
-        <a href="https://github.com/samya26" class="btn ghost">GitHub</a>
-        <a href="https://wrapt-phi.vercel.app" class="btn ghost">Wrapt</a>
-      </div>
-      <p class="note">Every brand here is a made-up concept. Designed with <a href="https://wrapt-phi.vercel.app">Wrapt</a>, the packaging tool I built, then art-directed and tweaked by me.</p>
-    </div></div>
-  </section>
-</main>
-
 <aside id="card" hidden aria-live="polite">
-  <button type="button" class="c-close" aria-label="Close">×</button>
+  <button type="button" class="c-close" aria-label="Put it back">×</button>
   <p class="c-kind"></p>
   <h3></h3>
-  <p class="c-tag"></p>
-  <p class="c-why"></p>
-  <div class="c-row"><small>Colours</small><div class="c-sw"></div></div>
-  <div class="c-row"><small>Type</small><div class="c-type"></div></div>
-  <div class="c-acts"><button type="button" class="btn c-open" hidden>Open the box</button><span class="c-tip">Drag to spin it</span></div>
+  <p class="c-note"></p>
+  <div class="c-nav"><button type="button" class="c-prev" aria-label="Previous">‹</button><span class="c-count"></span><button type="button" class="c-next" aria-label="Next">›</button><span class="c-tip">Drag to spin</span></div>
 </aside>
+
+<dialog id="about">
+  <button type="button" class="x" aria-label="Close">×</button>
+  <h2>Samya Chadha</h2>
+  <p>Designer and developer. I make brands, packaging and the tools behind them, like Wrapt.</p>
+  <a id="cv" class="btn cv" href="./Samya_Chadha_Resume.pdf" download="Samya_Chadha_Resume.pdf">Download my CV</a>
+  <p id="cv-thanks" class="thanks" hidden>Thank you! Hope to hear from you.</p>
+  <div class="links">
+    <a href="mailto:samyachadha26@gmail.com" class="btn ghost">Email me</a>
+    <a href="https://www.linkedin.com/in/samyachadha26" class="btn ghost" target="_blank" rel="noopener">LinkedIn</a>
+    <a href="https://wrapt-phi.vercel.app" class="btn ghost" target="_blank" rel="noopener">Wrapt</a>
+    <a href="https://portfolio-beige-ten-ivkwisic0m.vercel.app" class="btn ghost" target="_blank" rel="noopener">Portfolio</a>
+  </div>
+  <p class="mail">samyachadha26@gmail.com</p>
+</dialog>
 <script type="module" src="./src/site.js"></script>
 </body>
 </html>
