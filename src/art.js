@@ -277,57 +277,8 @@ function folkTile(b) {
   }
   folkCache.set(key, c); return c;
 }
-// Rich, full-colour repeats: art-deco fans, scallop arches, checkerboard, candy stripes
-const richCache = new Map();
-export const RICH = ['fan', 'scales', 'checker', 'candy'];
-function richTile(type, b) {
-  const base = paper(b), A = b.accent, C = b.third || '#fbf3e0', D = mix(base, '#000000', 0.22);
-  const key = [type, base, A, C].join('|'); if (richCache.has(key)) return richCache.get(key);
-  const T = 400, c = document.createElement('canvas'); c.width = c.height = T; const g = c.getContext('2d');
-  g.fillStyle = base; g.fillRect(0, 0, T, T);
-  if (type === 'fan') { // overlapping peacock fans, back rows first
-    const R = 50, step = 40;
-    for (let j = -2; j <= T / step + 2; j++) for (let i = -1; i <= T / (2 * R) + 1; i++) {
-      const cx = i * 2 * R + (j % 2 ? R : 0), cy = j * step;
-      g.save(); g.beginPath(); g.arc(cx, cy, R, Math.PI, 0); g.closePath(); g.fillStyle = D; g.fill(); g.clip();
-      g.strokeStyle = A; g.lineWidth = 3.2; g.lineCap = 'round';
-      for (let k = 0; k < 13; k++) { const a = Math.PI + (k + 0.5) * (Math.PI / 13); g.beginPath(); g.moveTo(cx + Math.cos(a) * R * 0.18, cy + Math.sin(a) * R * 0.18); g.lineTo(cx + Math.cos(a) * R * 0.92, cy + Math.sin(a) * R * 0.92); g.stroke();
-        g.fillStyle = C; g.beginPath(); g.arc(cx + Math.cos(a) * R * 0.78, cy + Math.sin(a) * R * 0.78, 3.4, 0, Math.PI * 2); g.fill(); }
-      g.restore();
-      g.strokeStyle = A; g.lineWidth = 2.5; g.beginPath(); g.arc(cx, cy, R - 1.5, Math.PI, 0); g.stroke();
-      g.fillStyle = C; g.beginPath(); g.arc(cx, cy - 3, 6, 0, Math.PI * 2); g.fill();
-    }
-  } else if (type === 'scales') { // stacked arches with a sun and stars, like a jungle tapestry
-    const R = 100;
-    for (let j = -1; j <= T / R + 1; j++) for (let i = -1; i <= T / (2 * R) + 1; i++) {
-      const cx = i * 2 * R + (j % 2 ? R : 0), cy = j * R + R;
-      g.save(); g.beginPath(); g.arc(cx, cy, R, Math.PI, 0); g.closePath(); g.fillStyle = D; g.fill(); g.clip();
-      g.strokeStyle = mix(D, '#ffffff', 0.12); g.lineWidth = 1.2;
-      for (let k = 0; k < 26; k++) { const a = Math.PI + (k / 25) * Math.PI; g.beginPath(); g.moveTo(cx, cy - R * 0.45); g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.stroke(); }
-      g.fillStyle = C; g.beginPath(); g.arc(cx, cy - R * 0.5, R * 0.17, 0, Math.PI * 2); g.fill();
-      g.restore();
-      g.strokeStyle = A; g.lineWidth = 9; g.beginPath(); g.arc(cx, cy, R - 4.5, Math.PI, 0); g.stroke();
-      g.fillStyle = '#fff6e8';
-      for (let k = 1; k < 12; k++) { const a = Math.PI + (k / 12) * Math.PI, rx = cx + Math.cos(a) * (R - 17), ry = cy + Math.sin(a) * (R - 17); g.save(); g.translate(rx, ry); g.scale(0.42, 0.42); g.translate(-12, -12); g.fill(new Path2D(MOTIFS.star)); g.restore(); }
-      g.save(); g.translate(cx - 22, cy - 48); g.scale(1.85, 1.85); g.fillStyle = A; g.fill(new Path2D(MOTIFS[b.hero || 'bird']), 'evenodd'); g.restore();
-    }
-  } else if (type === 'checker') {
-    const q = 50; g.fillStyle = A;
-    for (let i = 0; i < T / q; i++) for (let j = 0; j < T / q; j++) if ((i + j) % 2) g.fillRect(i * q, j * q, q, q);
-    g.fillStyle = mix(A, '#ffffff', 0.18);
-    for (let i = 0; i < T / q; i++) for (let j = 0; j < T / q; j++) if ((i + j) % 2) g.fillRect(i * q + 6, j * q + 6, q - 12, 3);
-  } else if (type === 'candy') {
-    g.fillStyle = A; for (let x = 0; x < T; x += 40) g.fillRect(x, 0, 20, T);
-  }
-  richCache.set(key, c); return c;
-}
 function paintPattern(g, x, y, w, h, b, s) {
   const p = b.pattern; if (!p || p.type === 'none') return;
-  if (RICH.includes(p.type)) {
-    const pat = g.createPattern(richTile(p.type, b), 'repeat'), k = (s / (p.type === 'scales' ? 520 : 760)) * (p.scale || 1);
-    pat.setTransform(new DOMMatrix().translate(x, y).scale(k, k));
-    g.save(); g.globalAlpha = p.opacity ?? 1; g.fillStyle = pat; g.fillRect(x, y, w, h); g.restore(); return;
-  }
   if (p.type === 'folk') {
     const pat = g.createPattern(folkTile(b), 'repeat'), k = (s / 660) * (p.scale || 1);
     pat.setTransform(new DOMMatrix().translate(x, y).scale(k, k));
@@ -507,7 +458,7 @@ export function borderTile(b, type, W = 64, H = 84) {
 
 // ---------- centre designs: a shape behind the logo that changes the whole feel ----------
 export const CENTRES = { none: 'None', spotlight: 'Spotlight', frame: 'Label panel', arch: 'Arch', seal: 'Seal', sunburst: 'Sunburst', band: 'Band', sash: 'Diagonal', block: 'Colour block', split: 'Split', bigtype: 'Big type', halftone: 'Halftone' };
-const LOGO_Y = { archframe: 0.45, folk: 0.42, matchbox: 0.5, classic: 0.44, bold: 0.36, poster: 0.36, label: 0.42, monogram: 0.39, editorial: 0.3, minimal: 0.5, heritage: 0.46 };
+const LOGO_Y = { folk: 0.42, matchbox: 0.5, classic: 0.44, bold: 0.36, poster: 0.36, label: 0.42, monogram: 0.39, editorial: 0.3, minimal: 0.5, heritage: 0.46 };
 function paintCentre(g, x, y, w, h, b, s) {
   const t = b.centre || 'none'; if (t === 'none') return;
   const pap = paper(b), dark = isDark(pap);
@@ -660,38 +611,6 @@ function paintPanel(g0, x, y, w, h, role, b) {
     } else if (role === 'back') { drawLogo(g, b, cx, y + h * 0.3, s * 0.34); text(g, b.tagline, cx, y + h * 0.5, s * 0.05 * ts, fg, { font: disp, maxW: w * 0.8 * wk }); text(g, b.detail, cx, top + (y + h - top) * 0.5, s * 0.038 * ts, on, { font: body, weight: 500, maxW: w * 0.84 * wk }); }
     else if (role === 'side') side(b.name.toUpperCase(), Math.min(w * 0.36, h * 0.09) * ts, ac, { font: disp, weight: 700, spacing: 4 });
     else drawLogo(g, b, cx, cy, s * 0.62);
-  } else if (st === 'archframe') {
-    // an Indian arch window (jharokha) cut into a rich pattern, with a dotted outline
-    const lab = b.label || '#fbf3e0', labInk = readable(b.accent, lab, 3);
-    const win = (ww, wh, yb) => {
-      const x0 = cx - ww / 2, ys = yb - wh * 0.6, yt = yb - wh, p = new Path2D();
-      p.moveTo(x0, yb); p.lineTo(x0, ys);
-      p.bezierCurveTo(x0, ys - wh * 0.22, cx - ww * 0.26, yt + wh * 0.16, cx, yt);
-      p.bezierCurveTo(cx + ww * 0.26, yt + wh * 0.16, x0 + ww, ys - wh * 0.22, x0 + ww, ys);
-      p.lineTo(x0 + ww, yb); p.closePath(); return p;
-    };
-    const frame = (ww, wh, yb) => {
-      g.fillStyle = b.accent; g.save(); g.translate(cx, yb); g.scale(1 + (s * 0.05) / ww, 1 + (s * 0.035) / wh); g.translate(-cx, -yb); g.fill(win(ww, wh, yb)); g.restore();
-      g.fillStyle = lab; g.fill(win(ww, wh, yb));
-      g.save(); g.strokeStyle = b.accent; g.lineWidth = s * 0.011; g.lineCap = 'round'; g.setLineDash([0.1, s * 0.028]);
-      g.translate(cx, yb); g.scale(0.9, 0.93); g.translate(-cx, -yb); g.stroke(win(ww, wh, yb)); g.restore();
-    };
-    if (role === 'front') {
-      const ww = Math.min(w * 0.62 * wk, s * 0.72), wh = h * 0.74, yb = y + h * 0.9;
-      frame(ww, wh, yb);
-      drawLogo(g, b, cx, yb - wh * 0.5 + ly, Math.min(ww * 0.7, wh * 0.42), lab);
-      text(g, b.tagline, cx, yb - wh * 0.2, s * 0.05 * ts, labInk, { font: disp, maxW: ww * 0.78 });
-      text(g, String(b.detail || '').toUpperCase(), cx, yb - wh * 0.09, s * 0.026 * ts, '#1c1a17', { font: body, weight: 700, spacing: s * 0.005, maxW: ww * 0.75 });
-    } else if (role === 'back') {
-      const ww = Math.min(w * 0.7 * wk, s * 0.8), wh = h * 0.8, yb = y + h * 0.92;
-      frame(ww, wh, yb);
-      drawLogo(g, b, cx, yb - wh * 0.6, ww * 0.3, lab);
-      text(g, b.tagline, cx, yb - wh * 0.34, s * 0.048 * ts, labInk, { font: disp, maxW: ww * 0.78 });
-      text(g, b.detail, cx, yb - wh * 0.2, s * 0.034 * ts, '#1c1a17', { font: body, weight: 500, maxW: ww * 0.78 });
-    } else if (role === 'side') {
-      g.fillStyle = b.accent; g.fillRect(x, y, w, h);
-      side(String(b.name || '').toUpperCase(), Math.min(w * 0.4, h * 0.1) * ts, onCol(b.accent) === '#1c1a17' ? '#1c1a17' : lab, { font: disp, weight: 700, spacing: 3 });
-    } else { g.fillStyle = lab; g.beginPath(); g.arc(cx, cy, s * 0.34, 0, Math.PI * 2); g.fill(); g.strokeStyle = b.accent; g.lineWidth = s * 0.012; g.stroke(); drawLogo(g, b, cx, cy, s * 0.46, lab); }
   } else if (st === 'folk') {
     // maximalist folk poster: dense motif pattern, a scalloped cartouche, a curved ribbon banner
     const lab = '#fbf3e0', labInk = readable(b.accent, lab, 3);
